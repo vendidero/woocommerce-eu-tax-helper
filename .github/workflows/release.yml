@@ -68,8 +68,16 @@ jobs:
           extensions: dom, curl, libxml, mbstring, zip, pcntl, pdo, sqlite, pdo_sqlite, mysql, mysqli, pdo_mysql, bcmath, soap, intl, gd, exif, iconv, imagick
           ini-values: post_max_size=256M, short_open_tag=On #optional, setup php.ini configuration
           coverage: xdebug #optional, setup coverage driver
+      # The jetpack autoloader version depends on the minimum PHP/WordPress versions (plugin headers or readme.txt), see
+      # bin/jetpack-autoloader-constraint.php. composer.json/composer.lock are restored afterwards so that the release
+      # keeps the wide constraint (a bundled package must not restrict the autoloader version of the bundling plugin).
       - name: Composer install
-        run: composer install --no-dev && composer dump-autoload
+        run: |
+          cp composer.json composer.lock "$RUNNER_TEMP/"
+          php bin/jetpack-autoloader-constraint.php . --apply
+          composer update automattic/jetpack-autoloader --no-interaction
+          composer install --no-dev && composer dump-autoload
+          cp "$RUNNER_TEMP/composer.json" "$RUNNER_TEMP/composer.lock" .
       - name: Commit build
         id: make-commit
         run: |
